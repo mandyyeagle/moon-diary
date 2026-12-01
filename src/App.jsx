@@ -22,15 +22,25 @@ export default function App() {
   const phaseAngle = MoonPhase(today);
   const phase = (1 - Math.cos(phaseAngle * Math.PI / 180)) / 2;
 
-  // Выбор темы открывает чат поверх экрана «муун».
+  // Выбор темы передаёт агенту ежедневную подсказку.
   const handleTopicSelect = (topic) => {
-    if (topic && typeof topic === 'object' && topic.agentPrompt) {
-      setPendingPrompt(topic.agentPrompt);
+    const agentPrompt =
+      topic && typeof topic === 'object'
+        ? topic.agentPrompt
+        : null;
+
+    if (
+      typeof agentPrompt === 'string' &&
+      agentPrompt.trim()
+    ) {
+      setPendingPrompt(agentPrompt.trim());
       return;
     }
 
     const topicTitle =
-      typeof topic === 'string' ? topic : topic.title;
+      typeof topic === 'string'
+        ? topic
+        : topic?.title || topic?.topic || 'выбранной теме';
 
     setPendingPrompt(
       'Расскажи мне подробнее о теме «' +
@@ -49,26 +59,47 @@ export default function App() {
 
   // Начало свайпа.
   const handleTouchStart = (event) => {
-    if (event.touches.length === 1) {
-      touchStart.current = {
-        x: event.touches[0].clientX,
-        y: event.touches[0].clientY,
-      };
+    if (event.touches.length !== 1) {
+      touchStart.current = null;
+      return;
     }
+
+    const target = event.target;
+
+    const interactive = target.closest(
+      'input, textarea, button, a, [role="button"], [data-no-screen-swipe]'
+    );
+
+    touchStart.current = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+      ignored: Boolean(interactive),
+    };
   };
 
   // Переключение экранов свайпом.
   const handleTouchEnd = (event) => {
-    if (!touchStart.current || event.changedTouches.length !== 1) {
+    if (
+      !touchStart.current ||
+      touchStart.current.ignored ||
+      event.changedTouches.length !== 1
+    ) {
+      touchStart.current = null;
       return;
     }
 
-    const dx = event.changedTouches[0].clientX - touchStart.current.x;
-    const dy = event.changedTouches[0].clientY - touchStart.current.y;
+    const dx =
+      event.changedTouches[0].clientX - touchStart.current.x;
+
+    const dy =
+      event.changedTouches[0].clientY - touchStart.current.y;
 
     touchStart.current = null;
 
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.25) {
+    if (
+      Math.abs(dx) < 60 ||
+      Math.abs(dx) < Math.abs(dy) * 1.25
+    ) {
       return;
     }
 
@@ -93,7 +124,7 @@ export default function App() {
           draggable="false"
           className="absolute top-0 left-0 h-full w-auto max-w-none"
           animate={{
-            x: ['0%', '-50%'],
+            x: ['0%', '-40%'],
           }}
           transition={{
             duration: 180,
@@ -127,7 +158,9 @@ export default function App() {
         <motion.div
           className="flex h-full"
           style={{ width: '300vw' }}
-          animate={{ x: `-${currentIndex * 100}vw` }}
+          animate={{
+            x: `-${currentIndex * 100}vw`,
+          }}
           transition={{
             duration: 0.8,
             ease: 'easeInOut',

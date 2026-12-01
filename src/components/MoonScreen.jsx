@@ -22,6 +22,33 @@ const topics = [
 const CHARACTER_WIDTH = 140;
 const CHARACTER_GAP = 4;
 
+const CHARACTER_IMAGES = {
+  travel: 'moon_travel.png',
+  design: 'moon_design.png',
+  cooking: 'moon_cooking.png',
+  plants: 'moon_plants.png',
+  self_knowledge: 'moon_self_knowledge.png',
+  beauty: 'moon_beauty.png',
+  sport: 'moon_sport.png',
+  learning: 'moon_book.png',
+  money: 'moon_money.png',
+  home: 'moon_declutter.png',
+  relationships: 'moon_relationships.png',
+  health: 'moon_health.png',
+  career: 'moon_career.png',
+  events: 'moon_events.png',
+  personal_growth: 'moon_inspiration.png',
+};
+
+function getCharacterImage(image, topicId) {
+  const value = image || CHARACTER_IMAGES[topicId] || `moon_${topicId}.png`;
+
+  // Accept either a filename or an already-prefixed public path.
+  if (value.startsWith('/')) return value;
+  if (value.startsWith('moon/characters/')) return `/${value}`;
+  return `/moon/characters/${value}`;
+}
+
 function getPromptItems(card) {
   if (!card) return [];
 
@@ -69,7 +96,7 @@ export default function MoonScreen({ onSelectTopic }) {
   const carouselRef = useRef(null);
   const scrollLockRef = useRef(false);
 
-  const dailyCards = getDailyCards();
+  const dailyCards = useMemo(() => getDailyCards(), []);
 
   const cards = useMemo(
     () =>
@@ -83,7 +110,7 @@ export default function MoonScreen({ onSelectTopic }) {
           ...(dailyCard || {}),
           id: topic.id,
           topic: dailyCard?.topic || topic.title,
-          image: dailyCard?.image || `${topic.id}.png`,
+          image: getCharacterImage(dailyCard?.image, topic.id),
         };
       }),
     [dailyCards]
@@ -255,10 +282,10 @@ ${promptText}
                     }}
                   >
                     <img
-                      src={`/moon/characters/${card.image}`}
+                      src={card.image}
                       alt={`муун — ${card.topic}`}
                       draggable="false"
-                      loading="eager"
+                      loading={card.id === cards[activeCharacterIndex]?.id ? 'eager' : 'lazy'}
                       decoding="async"
                       onLoad={(event) => {
                         event.currentTarget.style.opacity = '1';
@@ -267,10 +294,9 @@ ${promptText}
                       onError={(event) => {
                         console.error(
                           'Не удалось загрузить изображение МУУН:',
-                          event.currentTarget.src
+                          event.currentTarget.currentSrc || event.currentTarget.src
                         );
-                        event.currentTarget.style.visibility = 'visible';
-                        event.currentTarget.style.opacity = '1';
+                        event.currentTarget.style.opacity = '0';
                       }}
                       style={{
                         display: 'block',
@@ -313,7 +339,7 @@ ${promptText}
                       className="text-[13px] leading-[1.25] font-light text-white/90"
                       style={{ overflowWrap: 'break-word' }}
                     >
-                      {card.text}
+                      {card.text || card.description || card.subtitle || ''}
                     </div>
 
                     {/* Постоянная подсказка о переходе в диалог */}
