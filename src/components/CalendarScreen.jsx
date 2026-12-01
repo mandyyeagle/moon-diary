@@ -38,6 +38,54 @@ function getMoonData(date) {
   };
 }
 
+function getDailyHint(moon) {
+  if (moon.phaseName === 'новолуние') {
+    return {
+      title: 'время для новых намерений',
+      text: 'Подумай, чего тебе хочется в ближайшее время. Выбери одну важную цель и запиши первый небольшой шаг к ней.',
+      action: 'Составь список из трёх желаний или планов.',
+    };
+  }
+
+  if (moon.phaseName === 'растущий серп') {
+    return {
+      title: 'начни с малого',
+      text: 'Хороший повод попробовать что-то новое, вернуться к интересной идее или сделать первый шаг к задуманному.',
+      action: 'Выдели 20 минут на дело, которое давно откладывала.',
+    };
+  }
+
+  if (moon.phaseName === 'первая четверть') {
+    return {
+      title: 'время действовать',
+      text: 'Сосредоточься на том, что уже начала. Разбей большую задачу на несколько понятных этапов и выбери ближайший.',
+      action: 'Закрой одну задачу из своего списка.',
+    };
+  }
+
+  if (moon.phaseName === 'полнолуние') {
+    return {
+      title: 'остановись и оцени путь',
+      text: 'Посмотри, что уже получилось, какие идеи оказались полезными и чему ты научилась. Не забывай замечать собственные достижения.',
+      action: 'Запиши три вещи, которыми можешь гордиться.',
+    };
+  }
+
+  if (moon.phaseName === 'убывающая луна') {
+    return {
+      title: 'разгрузи пространство',
+      text: 'Подходящий повод разобрать накопившиеся дела, навести порядок дома или в мыслях и отказаться от того, что больше не нужно.',
+      action: 'Выбери одну небольшую зону для уборки или завершения дел.',
+    };
+  }
+
+  return {
+    title: 'заверши начатое',
+    text: 'Пересмотри свои планы, освободи место для нового и не пытайся успеть всё сразу. Иногда полезно сделать паузу.',
+    action: 'Отложи одну необязательную задачу и удели время себе.',
+  };
+}
+
 function MoonVisual({ date, size = 34, selected = false }) {
   const moon = getMoonData(date);
   const fraction = moon.illumination;
@@ -96,6 +144,7 @@ function MoonVisual({ date, size = 34, selected = false }) {
           fill="#ffffff"
           opacity=".12"
         />
+
         <circle
           cx="67"
           cy="67"
@@ -139,7 +188,6 @@ export default function CalendarScreen() {
     const firstDay = new Date(year, month, 1);
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-    // Понедельник — первый день недели.
     const offset = (firstDay.getDay() + 6) % 7;
 
     return [
@@ -151,11 +199,10 @@ export default function CalendarScreen() {
   }, [year, month]);
 
   const selectedMoon = getMoonData(selectedDate);
+  const dailyHint = getDailyHint(selectedMoon);
 
   const changeMonth = (step) => {
-    setDisplayMonth(
-      new Date(year, month + step, 1)
-    );
+    setDisplayMonth(new Date(year, month + step, 1));
   };
 
   const isSameDay = (a, b) => {
@@ -283,7 +330,7 @@ export default function CalendarScreen() {
           </div>
         </div>
 
-        {/* Информация о выбранном дне */}
+        {/* Информация и подсказка выбранного дня */}
         <div
           className="mt-5 rounded-[26px] border border-white/20 p-5"
           style={{
@@ -303,9 +350,11 @@ export default function CalendarScreen() {
               <div className="text-[18px] font-medium capitalize">
                 {formatDate(selectedDate)}
               </div>
+
               <div className="mt-1 text-[13px] text-violet-200">
                 {selectedMoon.phaseName}
               </div>
+
               <div className="mt-1 text-[11px] text-white/45">
                 Освещённость: {Math.round(selectedMoon.illumination * 100)}%
               </div>
@@ -315,14 +364,22 @@ export default function CalendarScreen() {
           <div className="h-px bg-white/10" />
 
           <div className="mt-4 text-[14px] font-medium text-white/90">
-            лунный календарь
+            {dailyHint.title}
           </div>
 
-          <p className="mt-2 text-[13px] leading-relaxed text-white/60">
-            Выбери любой день, чтобы посмотреть его фазу Луны.
-            Постепенно здесь появятся лунные события, заметки
-            и личные планы на каждый день.
+          <p className="mt-2 text-[13px] leading-relaxed text-white/70">
+            {dailyHint.text}
           </p>
+
+          <div className="mt-4 rounded-2xl border border-violet-300/15 bg-violet-300/[0.07] p-3">
+            <div className="text-[11px] uppercase tracking-wide text-violet-200/70">
+              идея на день
+            </div>
+
+            <p className="mt-1 text-[13px] leading-relaxed text-white/80">
+              {dailyHint.action}
+            </p>
+          </div>
         </div>
 
         {/* Возврат к сегодняшнему дню */}
