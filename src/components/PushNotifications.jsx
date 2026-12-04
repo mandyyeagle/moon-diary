@@ -150,8 +150,8 @@ export default function PushNotifications() {
   };
 
   return (
-    <div className="flex flex-col items-center gap-2 my-5 px-2">
-      <div className="flex items-center justify-center gap-6 flex-wrap">
+    <div className="flex shrink-0 items-center gap-2 text-sm italic text-white/80 hover:text-white transition-colors">
+      <div className="flex shrink-0 items-center gap-2 text-sm italic text-white/80 hover:text-white transition-colors disabled:opacity-60">
         {!isInstalled && (
           <button
             type="button"
