@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -20,6 +20,63 @@ function urlBase64ToUint8Array(base64String) {
 export default function PushNotifications() {
   const [status, setStatus] = useState('idle');
   const [message, setMessage] = useState('');
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    setIsInstalled(standalone);
+
+    const handleInstallPrompt = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+
+    const handleInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+      setMessage('муун теперь на твоём экране 🌙');
+    };
+
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt);
+    window.addEventListener('appinstalled', handleInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
+  }, []);
+
+  const installApp = async () => {
+    const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+    if (isInstalled) {
+      setMessage('муун уже установлена 🌙');
+      return;
+    }
+
+    if (isIOS) {
+      setMessage('нажми «Поделиться» → «На экран Домой»');
+      return;
+    }
+
+    if (!installPrompt) {
+      setMessage('открой меню браузера и выбери «Установить приложение»');
+      return;
+    }
+
+    await installPrompt.prompt();
+    const result = await installPrompt.userChoice;
+
+    if (result.outcome === 'accepted') {
+      setMessage('установка муун началась 🌙');
+    }
+
+    setInstallPrompt(null);
+  };
 
   const enableNotifications = async () => {
     try {
@@ -27,9 +84,7 @@ export default function PushNotifications() {
       setMessage('');
 
       if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        throw new Error(
-          'этот браузер не поддерживает push-уведомления'
-        );
+        throw new Error('этот браузер не поддерживает push-уведомления');
       }
 
       const publicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
@@ -86,7 +141,7 @@ export default function PushNotifications() {
       }
 
       setStatus('success');
-      setMessage('готово! будем присылать совет дня в 11:11 🌙');
+      setMessage('совет дня будет приходить в 11:11 🌙');
     } catch (error) {
       console.error('Ошибка подписки на уведомления:', error);
       setStatus('idle');
@@ -96,25 +151,37 @@ export default function PushNotifications() {
 
   return (
     <div className="flex flex-col items-center gap-2 my-5 px-2">
-      <button
-        type="button"
-        onClick={enableNotifications}
-        disabled={status === 'loading' || status === 'success'}
-        className="rounded-full px-5 py-3 text-sm text-white border border-white/30 backdrop-blur-md transition-all disabled:opacity-70"
-        style={{
-          background: 'rgba(85,124,255,0.22)',
-          boxShadow: '0 0 18px rgba(85,124,255,0.15)',
-        }}
-      >
-        {status === 'loading'
-          ? 'подключаем...'
-          : status === 'success'
-            ? 'уведомления подключены ✓'
-            : '🌙 включить совет дня в 11:11'}
-      </button>
+      <div className="flex items-center justify-center gap-6 flex-wrap">
+        {!isInstalled && (
+          <button
+            type="button"
+            onClick={installApp}
+            className="flex items-center gap-2 text-sm text-white/80 hover:text-white transition-colors"
+          >
+            <span className="text-lg">📲</span>
+            <span>установить муун</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={enableNotifications}
+          disabled={status === 'loading' || status === 'success'}
+          className="flex items-center gap-2 text-sm text-white/80 hover:text-white transition-colors disabled:opacity-60"
+        >
+          <span className="text-lg">🌙</span>
+          <span>
+            {status === 'loading'
+              ? 'подключаем...'
+              : status === 'success'
+                ? 'совет дня включён ✓'
+                : 'включить совет дня'}
+          </span>
+        </button>
+      </div>
 
       {message && (
-        <p className="text-center text-xs text-white/75 max-w-[280px]">
+        <p className="text-center text-xs text-white/65 max-w-[300px]">
           {message}
         </p>
       )}
