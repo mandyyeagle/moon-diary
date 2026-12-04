@@ -10,6 +10,24 @@ const MONTHS = [
 
 const WEEKDAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
+// Дни чистой воды: повторяются ежегодно.
+const WATER_DAYS = new Set([
+  '1-14', '2-13', '3-9', '4-6', '5-2', '5-29',
+  '6-26', '7-20', '7-21', '7-22', '8-18',
+  '9-15', '10-11', '11-8', '11-22',
+]);
+
+// Дни Крещения Господня: ежегодно 18 и 19 января.
+const BAPTISM_DAYS = new Set(['0-18', '0-19']);
+
+function isWaterDay(date) {
+  return WATER_DAYS.has(`${date.getMonth()}-${date.getDate()}`);
+}
+
+function isBaptismDay(date) {
+  return BAPTISM_DAYS.has(`${date.getMonth()}-${date.getDate()}`);
+}
+
 function getMoonData(date) {
   const angle = ((MoonPhase(date) % 360) + 360) % 360;
   const illumination = (1 - Math.cos(angle * Math.PI / 180)) / 2;
@@ -86,7 +104,7 @@ function getDailyHint(moon) {
   };
 }
 
-function MoonVisual({ date, size = 34, selected = false }) {
+function MoonVisual({ date, size = 34, highlighted = false }) {
   const moon = getMoonData(date);
   const fraction = moon.illumination;
 
@@ -103,9 +121,9 @@ function MoonVisual({ date, size = 34, selected = false }) {
       viewBox="0 0 100 100"
       className="shrink-0"
       style={{
-        filter: selected
-          ? 'drop-shadow(0 0 9px rgba(173, 151, 255, .9))'
-          : 'drop-shadow(0 0 4px rgba(173, 190, 255, .35))',
+        filter: highlighted
+          ? 'drop-shadow(0 0 9px rgba(255, 176, 75, .85))'
+          : 'drop-shadow(0 0 4px rgba(225, 235, 255, .3))',
       }}
     >
       <defs>
@@ -114,9 +132,9 @@ function MoonVisual({ date, size = 34, selected = false }) {
         </clipPath>
 
         <radialGradient id={`${id}-light`} cx="35%" cy="28%">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="55%" stopColor="#e9e9ff" />
-          <stop offset="100%" stopColor="#aeb9e8" />
+          <stop offset="0%" stopColor={highlighted ? "#fff4c2" : "#ffffff"} />
+          <stop offset="55%" stopColor={highlighted ? "#ffc66f" : "#f1f3ff"} />
+          <stop offset="100%" stopColor={highlighted ? "#e98a36" : "#cbd5ed"} />
         </radialGradient>
 
         <radialGradient id={`${id}-dark`} cx="35%" cy="30%">
@@ -159,8 +177,8 @@ function MoonVisual({ date, size = 34, selected = false }) {
         cy="50"
         r="48"
         fill="none"
-        stroke={selected ? '#c6b5ff' : '#a9b8e7'}
-        strokeWidth={selected ? '2.5' : '1.2'}
+        stroke={highlighted ? '#f5b45d' : '#e1e8f7'}
+        strokeWidth={highlighted ? '2' : '1.2'}
         opacity=".65"
       />
     </svg>
@@ -199,7 +217,21 @@ export default function CalendarScreen() {
   }, [year, month]);
 
   const selectedMoon = getMoonData(selectedDate);
-  const dailyHint = getDailyHint(selectedMoon);
+  const selectedWaterDay = isWaterDay(selectedDate);
+  const selectedBaptismDay = isBaptismDay(selectedDate);
+  const dailyHint = selectedBaptismDay
+    ? {
+        title: 'сегодня набираем крещенскую воду 💧',
+        text: '18 января — в крещенский сочельник, а 19 января — в праздник Крещения Господня в храмах совершается великое освящение воды.',
+        action: null,
+      }
+    : selectedWaterDay
+      ? {
+          title: 'сегодня день чистой воды 💧',
+          text: 'по народной традиции, в эти сутки вода очищается, как крещенская. Лучшее время, чтобы набрать её, — с 18:00 до полуночи 🌙',
+          action: null,
+        }
+      : getDailyHint(selectedMoon);
 
   const changeMonth = (step) => {
     setDisplayMonth(new Date(year, month + step, 1));
@@ -283,6 +315,8 @@ export default function CalendarScreen() {
 
               const selected = isSameDay(date, selectedDate);
               const currentDay = isToday(date);
+              const waterDay = isWaterDay(date);
+              const baptismDay = isBaptismDay(date);
 
               return (
                 <button
@@ -304,7 +338,7 @@ export default function CalendarScreen() {
                   <MoonVisual
                     date={date}
                     size={30}
-                    selected={selected}
+                    highlighted={selected || currentDay}
                   />
 
                   <span
@@ -312,18 +346,31 @@ export default function CalendarScreen() {
                     style={{
                       color: selected
                         ? '#ffffff'
-                        : currentDay
-                          ? '#c6b5ff'
-                          : 'rgba(255,255,255,.72)',
-                      fontWeight: selected || currentDay ? 600 : 400,
+                        : waterDay
+                          ? '#a8ddfb'
+                          : currentDay
+                            ? '#c6b5ff'
+                            : 'rgba(255,255,255,.72)',
+                      fontWeight: selected || currentDay || waterDay || baptismDay ? 600 : 400,
                     }}
                   >
                     {date.getDate()}
                   </span>
 
-                  {currentDay && (
+                  {waterDay || baptismDay ? (
+                    <span
+                      className="text-[9px] leading-none"
+                      style={{
+                        color: '#a8ddfb',
+                        filter: 'drop-shadow(0 0 4px rgba(125, 205, 255, .75))',
+                      }}
+                      aria-label={baptismDay ? "день Крещения Господня" : "день чистой воды"}
+                    >
+                      💧
+                    </span>
+                  ) : currentDay ? (
                     <span className="h-1 w-1 rounded-full bg-violet-300" />
-                  )}
+                  ) : null}
                 </button>
               );
             })}
@@ -343,7 +390,7 @@ export default function CalendarScreen() {
             <MoonVisual
               date={selectedDate}
               size={62}
-              selected
+              highlighted
             />
 
             <div className="min-w-0">
@@ -371,15 +418,17 @@ export default function CalendarScreen() {
             {dailyHint.text}
           </p>
 
-          <div className="mt-4 rounded-2xl border border-violet-300/15 bg-violet-300/[0.07] p-3">
-            <div className="text-[11px] uppercase tracking-wide text-violet-200/70">
-              идея на день
-            </div>
+          {dailyHint.action && (
+            <div className="mt-4 rounded-2xl border border-violet-300/15 bg-violet-300/[0.07] p-3">
+              <div className="text-[11px] uppercase tracking-wide text-violet-200/70">
+                идея на день
+              </div>
 
-            <p className="mt-1 text-[13px] leading-relaxed text-white/80">
-              {dailyHint.action}
-            </p>
-          </div>
+              <p className="mt-1 text-[13px] leading-relaxed text-white/80">
+                {dailyHint.action}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Возврат к сегодняшнему дню */}

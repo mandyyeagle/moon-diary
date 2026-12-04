@@ -178,8 +178,21 @@ export default function TodayScreen({
   const getTip = (category) =>
     tipsData[category][dayIndex % tipsData[category].length];
 
-  const currentAdvice =
-    tipsData.dailyAdvice[dayIndex % tipsData.dailyAdvice.length];
+  // Дни чистой воды повторяются ежегодно.
+  const WATER_DAYS = new Set([
+    '1-14', '2-13', '3-9', '4-6', '5-2', '5-29',
+    '6-26', '7-20', '7-21', '7-22', '8-18',
+    '9-15', '10-11', '11-8', '11-22',
+  ]);
+  const BAPTISM_DAYS = new Set(['0-18', '0-19']);
+  const isWaterDay = WATER_DAYS.has(`${today.getMonth()}-${today.getDate()}`);
+  const isBaptismDay = BAPTISM_DAYS.has(`${today.getMonth()}-${today.getDate()}`);
+
+  const currentAdvice = isBaptismDay
+    ? 'сегодня набираем крещенскую воду 💧\n18 января — в крещенский сочельник, а 19 января — в праздник Крещения Господня в храмах совершается великое освящение воды.'
+    : isWaterDay
+      ? 'сегодня день чистой воды 💧\nпо народной традиции, в эти сутки вода очищается, как крещенская. Лучшее время, чтобы набрать её, — с 18:00 до полуночи 🌙'
+      : tipsData.dailyAdvice[dayIndex % tipsData.dailyAdvice.length];
 
   const cards = [
     getTip('health'),
@@ -407,7 +420,7 @@ export default function TodayScreen({
 
             <div
               className="text-[16px] text-white/90"
-              style={{ fontFamily: 'Gilroy, sans-serif' }}
+              style={{ fontFamily: 'Gilroy, sans-serif', whiteSpace: 'pre-line' }}
             >
               {currentAdvice}
             </div>
