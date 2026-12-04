@@ -1,5 +1,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
+import PushNotifications from './PushNotifications';
 import { motion } from 'framer-motion';
 import {
   MoonPhase,
@@ -425,7 +426,7 @@ export default function TodayScreen({
               {currentAdvice}
             </div>
           </div>
-
+<PushNotifications />
           <div className="flex flex-col gap-3">
             {cards.map((card, index) => (
               <div

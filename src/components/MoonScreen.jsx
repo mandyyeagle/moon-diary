@@ -351,7 +351,7 @@ ${promptText}
                         overflowWrap: 'break-word',
                       }}
                     >
-                      нажми, чтобы обсудить с муун
+                      нажми, чтобы обсудить с Муун
                     </div>
                   </div>
                 </div>
@@ -459,8 +459,8 @@ ${promptText}
             type="text"
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="спросить у муун..."
-            className="flex-1 min-w-0 bg-transparent outline-none text-white text-[14px] placeholder:text-white/65"
+            placeholder="спросить у Муун..."
+            className="flex-1 min-w-0 bg-transparent outline-none text-white text-[16px] placeholder:text-white/65"
             style={{ fontFamily: 'Gilroy, sans-serif' }}
           />
 
