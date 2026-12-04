@@ -68,14 +68,19 @@ export default function PushNotifications() {
       return;
     }
 
-    await installPrompt.prompt();
-    const result = await installPrompt.userChoice;
+    try {
+      await installPrompt.prompt();
+      const result = await installPrompt.userChoice;
 
-    if (result.outcome === 'accepted') {
-      setMessage('установка муун началась 🌙');
+      if (result.outcome === 'accepted') {
+        setMessage('установка муун началась 🌙');
+      }
+
+      setInstallPrompt(null);
+    } catch (error) {
+      console.error('Ошибка установки:', error);
+      setMessage('не удалось начать установку');
     }
-
-    setInstallPrompt(null);
   };
 
   const enableNotifications = async () => {
@@ -83,7 +88,11 @@ export default function PushNotifications() {
       setStatus('loading');
       setMessage('');
 
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      if (
+        !('serviceWorker' in navigator) ||
+        !('PushManager' in window) ||
+        !('Notification' in window)
+      ) {
         throw new Error('этот браузер не поддерживает push-уведомления');
       }
 
@@ -135,9 +144,7 @@ export default function PushNotifications() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          result.error || 'не удалось сохранить подписку'
-        );
+        throw new Error(result.error || 'не удалось сохранить подписку');
       }
 
       setStatus('success');
@@ -150,15 +157,15 @@ export default function PushNotifications() {
   };
 
   return (
-    <div className="flex shrink-0 items-center gap-2 text-sm italic text-white/80 hover:text-white transition-colors">
-      <div className="flex shrink-0 items-center gap-2 text-sm italic text-white/80 hover:text-white transition-colors disabled:opacity-60">
+    <div className="w-full flex flex-col items-center gap-3 mb-8">
+      <div className="flex flex-row flex-nowrap items-center justify-center gap-8 whitespace-nowrap">
         {!isInstalled && (
           <button
             type="button"
             onClick={installApp}
-            className="flex items-center gap-2 text-sm text-white/80 hover:text-white transition-colors"
+            className="inline-flex shrink-0 items-center gap-2 text-sm italic text-white/80 hover:text-white transition-colors"
           >
-            <span className="text-lg">📲</span>
+            <span className="text-lg not-italic">📲</span>
             <span>установить муун</span>
           </button>
         )}
@@ -167,9 +174,9 @@ export default function PushNotifications() {
           type="button"
           onClick={enableNotifications}
           disabled={status === 'loading' || status === 'success'}
-          className="flex items-center gap-2 text-sm text-white/80 hover:text-white transition-colors disabled:opacity-60"
+          className="inline-flex shrink-0 items-center gap-2 text-sm italic text-white/80 hover:text-white transition-colors disabled:opacity-60"
         >
-          <span className="text-lg">🌙</span>
+          <span className="text-lg not-italic">🌙</span>
           <span>
             {status === 'loading'
               ? 'подключаем...'
@@ -181,7 +188,7 @@ export default function PushNotifications() {
       </div>
 
       {message && (
-        <p className="text-center text-xs text-white/65 max-w-[300px]">
+        <p className="max-w-[300px] text-center text-xs italic text-white/65">
           {message}
         </p>
       )}
