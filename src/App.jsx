@@ -209,8 +209,13 @@ export default function App() {
         onCloseChat={handleCloseChat}
       />
 
-      {/* Навигация */}
-      <div className="absolute top-0 left-0 w-full z-[60]">
+      {/* Навигация с учётом безопасной области iPhone */}
+      <div
+        className="absolute top-0 left-0 w-full z-[60]"
+        style={{
+          paddingTop: 'env(safe-area-inset-top, 0px)',
+        }}
+      >
         <Navigation
           activeTab={activeTab}
           setActiveTab={setActiveTab}
