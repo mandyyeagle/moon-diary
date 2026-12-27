@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "muun-shell-v2";
+const CACHE_NAME = "muun-shell-v3";
 
 const APP_SHELL = [
   "/",
@@ -43,6 +43,8 @@ self.addEventListener("fetch", (event) => {
   ) {
     return;
   }
+
+  if (url.pathname === "/marketing" || url.pathname.startsWith("/marketing/") || url.pathname.startsWith("/voice/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(

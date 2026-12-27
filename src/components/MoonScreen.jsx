@@ -21,6 +21,7 @@ const topics = [
 ];
 
 const projects = {
+  marketing: { href: '/marketing/', label: 'Marketing OS · тест', name: 'Открыть инструменты маркетолога' },
   career: { href: 'https://talent-hunter-woad.vercel.app/', label: 'найти работу', name: 'Talent Hunter AI' },
   self_knowledge: { href: 'https://tarot-muun.vercel.app/', label: 'вытянуть карту', name: 'Муун Таро' },
 };
@@ -95,7 +96,7 @@ function getPromptDescription(prompt) {
   return description === getPromptTitle(prompt, 0) ? '' : description;
 }
 
-export default function MoonScreen({ onSelectTopic }) {
+export default function MoonScreen({ onSelectTopic, active }) {
   const [activeCharacterIndex, setActiveCharacterIndex] = useState(0);
   const [question, setQuestion] = useState('');
 
@@ -123,6 +124,38 @@ export default function MoonScreen({ onSelectTopic }) {
   );
 
   const activeCard = cards[activeCharacterIndex];
+
+  const player = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [voiceError, setVoiceError] = useState(false);
+  const stopVoice = React.useCallback(() => {
+    player.current?.pause();
+    player.current = null;
+    setPlaying(false);
+    setVoiceError(false);
+  }, []);
+  React.useEffect(() => {
+    window.addEventListener('pagehide', stopVoice);
+    return () => {
+      window.removeEventListener('pagehide', stopVoice);
+      stopVoice();
+    };
+  }, [active, activeCharacterIndex, stopVoice]);
+  const playVoice = (id) => {
+    if (player.current) return stopVoice();
+    const clip = { self_knowledge: 'tarot', marketing: 'marketing', career: 'career' }[id] || 'welcome';
+    const sound = new Audio('/voice/' + clip + '.mp3');
+    player.current = sound;
+    setVoiceError(false);
+    setPlaying(true);
+    sound.onended = () => { if (player.current === sound) stopVoice(); };
+    sound.play().catch(() => {
+      if (player.current === sound) {
+        stopVoice();
+        setVoiceError(true);
+      }
+    });
+  };
 
   const handleCarouselScroll = () => {
     if (!carouselRef.current || scrollLockRef.current) return;
@@ -182,6 +215,7 @@ ${promptText}
 
 Продолжи со мной диалог по этой теме. Учитывай мои ответы, задавай уместные уточняющие вопросы и предлагай конкретные, выполнимые шаги.`;
 
+    stopVoice();
     onSelectTopic({
       title: card.topic || card.title,
       displayText: prompt?.displayText || `Давай обсудим «${promptTitle}»`,
@@ -195,6 +229,7 @@ ${promptText}
     const trimmedQuestion = question.trim();
     if (!trimmedQuestion || !onSelectTopic) return;
 
+    stopVoice();
     onSelectTopic({
       title: activeCard?.topic || activeCard?.title || 'общение',
       displayText: trimmedQuestion,
@@ -362,6 +397,7 @@ ${promptText}
                       {projects[card.id] && (
                         <a
                           className="relative z-40 mt-1 inline-flex min-h-[40px] items-center gap-2 self-start rounded-full border border-white/30 bg-white/10 px-3 py-2 text-[13px] leading-tight hover:bg-white/20"
+                          onClick={stopVoice}
                           href={projects[card.id].href}
                           aria-label={projects[card.id].label + ' — ' + projects[card.id].name + ' (в новой вкладке)'}
                           target="_blank"
@@ -378,6 +414,15 @@ ${promptText}
               </div>
             </div>
           ))}
+        </div>
+
+        <div className="flex items-center justify-center mt-2">
+          <button type="button" onClick={() => playVoice(activeCard.id)}
+            className="rounded-full border border-white/25 bg-white/10 min-h-[40px] px-4 text-[13px]"
+            aria-pressed={playing}>
+            {playing ? 'Ⅱ остановить' : '▶ голос Муун'}
+          </button>
+          {voiceError && <span role="alert">Запись недоступна</span>}
         </div>
 
         {/* Индикаторы карусели */}

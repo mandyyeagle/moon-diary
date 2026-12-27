@@ -174,7 +174,7 @@ export default function App() {
           </div>
 
           <div className="w-screen h-full shrink-0 relative">
-            <MoonScreen onSelectTopic={handleTopicSelect} />
+            <MoonScreen active={activeTab === 'lunnik'} onSelectTopic={handleTopicSelect} />
           </div>
 
           <div className="w-screen h-full shrink-0 relative">
