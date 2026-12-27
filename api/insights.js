@@ -22,7 +22,10 @@ function session(req){
 async function storage(path,data,opts={}){
  const key=process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),host=process.env.SUPABASE_URL?.trim()
  if(!key||!host)throw Error('storage_config')
- const r=await fetch(host.replace(/\/$/,'')+'/storage/v1/'+path,{method:opts.method||(data?'POST':'GET'),headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',...(opts.upsert?{'x-upsert':'true'}:{})},signal:AbortSignal.timeout(8500),body:data?JSON.stringify(data):undefined,cache:'no-store'})
+ const r=await fetch(host.replace(/\/$/,'')+'/storage/v1/'+path,{method:opts.method||(data?'POST':'GET'),headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',...(opts.upsert?{'x-upsert':'true'}:{})},signal:AbortSignal.timeout(8500),body:data?JSON.stringify(data):undefined,cache:'no-store'}).catch(error=>{
+  const code=String(error.cause?.code||error.name)
+  throw Error('storage_'+(/^(ENOTFOUND|ETIMEDOUT|ECONNREFUSED|TimeoutError|UND_ERR_CONNECT_TIMEOUT|ERR_INVALID_URL|EAI_AGAIN)$/.test(code)?code:'network'))
+ })
  const out=await r.json().catch(()=>({}))
  if(!r.ok){
   if(opts.missing&&(r.status===404||out.statusCode==404||['NoSuchKey','NoSuchBucket','not_found'].includes(out.error)))return null
@@ -71,16 +74,34 @@ async function collect(date){
  }
  throw Error('more_than_20000')
 }
+const names={followers:'подписчики',reach:'сумма охватов',views:'просмотры',likes:'реакции',comments:'комментарии',shares:'репосты',saves:'сохранения',visits:'визиты',joins:'подписки',clicks:'переходы',opens:'запуски',actions:'целевые действия',returns:'возвраты',sales:'покупки',income:'доход',cost:'расходы',ctr:'переходы на сто просмотров',er:'вовлечённость в процентах',conversion:'действия на сто запусков',balance:'доход минус расходы',listens:'запуски озвучки',details:'открытия описаний карт'}
+function explain(d,app){
+ const parts=[]
+ for(const k of Object.keys(names))if(Number.isFinite(d?.[k])){
+ const label=k==='actions'&&app==='tarot'?'вытягивания карты':k==='actions'&&app==='muun'?'ответы чата':names[k]
+ parts.push(label+' — '+d[k].toLocaleString('ru-RU',{maximumFractionDigits:2}))
+ }
+ return parts.join(', ')
+}
+function facts(input){
+ if(input.product){
+  const summary=(d)=>d?.days?'данные за '+d.days+' из '+(d.duration||d.days)+' дн. · '+explain(d,input.product):'нет данных'
+  return 'Выбранный период · '+summary(input.current)+'\nПредыдущий · '+summary(input.previous)
+ }
+ const appTotals=d=>'Таро · '+explain(d.tarot,'tarot')+'\nМуун · '+explain(d.muun,'muun')
+ return (input.partialDay?'Сегодня, день ещё идёт':'За '+input.day.date)+'\n'+appTotals(input.current||input.day)+(input.previous?'\nПредыдущий день\n'+appTotals(input.previous):'')
+}
 async function summarize(input){
  if(!process.env.GROQ_API_KEY)throw Error('ai_config')
  const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+process.env.GROQ_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(22000),body:JSON.stringify({
   model:'openai/gpt-oss-120b',temperature:0.25,reasoning_effort:'low',max_completion_tokens:1350,
-  messages:[{role:'system',content:'Ты аналитик Marketing OS. Дай короткую русскую сводку из трёх абзацев без Markdown: наблюдение с числами, осторожная гипотеза, один конкретный эксперимент и чем измерить эффект. До 750 знаков. Используй только переданные числа. Все значения — события, не уникальные люди. opens — открытия, actions — вытягивания карты в tarot или полученные ответы чата в muun, listens — старты озвучки, returns — первые входы в новый день с прежнего браузера, details — открытия описаний. Если период неполный или мало данных, укажи это и не делай вывод о тренде. Не придумывай причин, KPI и фактов. Не сравнивай несопоставимые периоды.'},{role:'user',content:JSON.stringify(input)}]
+  messages:[{role:'system',content:'Ты маркетолог. Пользователь уже видит проверенные цифры выше. Не повторяй цифры, не указывай проценты и не придумывай факты. Ответь по-русски без Markdown двумя короткими абзацами: «Гипотеза» и «Как проверить». Выбери одно конкретное изменение и одну метрику для проверки. Учитывай только переданные показатели и их точные названия. Не путай переходы по ссылке, запуски приложения и действия в нём. Не оценивай тренд по неполным данным. Для Таро предложи тест карточек, озвучки или кнопки вытягивания. Для Муун — диалога или подсказок. Лимит 500 знаков.'},{role:'user',content:(input.product||'Муун и Таро')+'\n'+facts(input)+(input.posts?.length?'\nПубликации\n'+input.posts.map(p=>explain(p,input.product)).join('\n'):'')}]
+
  })})
  if(!r.ok)throw Error('ai_'+r.status)
  const text=(await r.json()).choices?.[0]?.message?.content?.trim()
  if(!text)throw Error('ai_empty')
- return text.slice(0,1800)
+ return facts(input)+'\n\n'+text.slice(0,1000)
 }
 const hasEvents=d=>apps.some(a=>types.some(k=>d[a]?.[k]>0))
 async function daily(day){
@@ -172,7 +193,7 @@ export default async function handler(req,res){
   const [live,history]=await Promise.all([collect(date),Promise.all(Array.from({length:7},(_,i)=>read('reports/'+offset(date,-i-1)+'.json')))])
   return res.json({live,history:history.filter(Boolean)})
  }catch(err){
-  const reason=String(err.message)
-  return send(503,/^(storage_\d+|storage_config|private_storage|ai_\d+|ai_config|ai_empty|more_than_20000)$/.test(reason)?reason:'unavailable')
+  const reason=String(err.message);console.error('insights',err.name,reason.match(/^(storage_[A-Za-z0-9_]+|ai_\w+|private_storage)$/)?.[0]||'exception')
+  return send(503,/^(storage_[A-Za-z0-9_]+|storage_config|private_storage|ai_\d+|ai_config|ai_empty|more_than_20000)$/.test(reason)?reason:'unavailable')
  }
 }
