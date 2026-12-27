@@ -205,7 +205,7 @@ export default function TodayScreen({
 
   // Отправка сообщения МУУН.
   const handleSend = async (textToSend) => {
-    const messageText = (textToSend || inputText).trim();
+    const messageText = (textToSend?.displayText ?? textToSend ?? inputText).trim();
 
     if (!messageText || isTyping) return;
 
@@ -214,6 +214,7 @@ export default function TodayScreen({
     const userMessage = {
       role: 'user',
       text: messageText,
+      agentPrompt: textToSend?.agentPrompt,
     };
 
     const newMessages = [...messages, userMessage];
@@ -245,7 +246,7 @@ export default function TodayScreen({
             },
             ...newMessages.map((message) => ({
               role: message.role === 'ai' ? 'assistant' : 'user',
-              content: message.text,
+              content: message.agentPrompt ?? message.text,
             })),
           ],
         }),
@@ -290,7 +291,7 @@ export default function TodayScreen({
       return;
     }
 
-    if (lastPromptRef.current === initialPrompt) return;
+    if (isTyping || lastPromptRef.current === initialPrompt) return;
 
     lastPromptRef.current = initialPrompt;
 
@@ -300,7 +301,7 @@ export default function TodayScreen({
     if (onPromptHandled) {
       onPromptHandled();
     }
-  }, [initialPrompt]);
+  }, [initialPrompt, isTyping]);
 
   // Сворачивание чата без удаления истории.
   const handleCloseChat = () => {
