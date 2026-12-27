@@ -2,11 +2,12 @@ import React, { useMemo, useRef, useState } from 'react';
 import { getDailyCards } from '../data/dailyPrompts';
 
 const topics = [
+  { id: 'self_knowledge', icon: '🧘', title: 'самопознание' },
+  { id: 'career', icon: '💼', title: 'карьера' },
+  { id: 'marketing', icon: '📣', title: 'маркетинг' },
   { id: 'travel', icon: '✈️', title: 'путешествия' },
   { id: 'design', icon: '🎨', title: 'дизайн' },
-  { id: 'career', icon: '💼', title: 'карьера' },
   { id: 'plants', icon: '🌿', title: 'растения' },
-  { id: 'self_knowledge', icon: '🧘', title: 'самопознание' },
   { id: 'beauty', icon: '🎀', title: 'красота' },
   { id: 'sport', icon: '💪', title: 'спорт' },
   { id: 'learning', icon: '📚', title: 'обучение' },
@@ -290,6 +291,11 @@ ${promptText}
                         event.currentTarget.style.visibility = 'visible';
                       }}
                       onError={(event) => {
+                        const img = event.currentTarget;
+                        if (card.id === 'marketing' && img.getAttribute('src') === card.image) {
+                          img.src = getCharacterImage(null, 'career');
+                          return;
+                        }
                         console.error(
                           'Не удалось загрузить изображение МУУН:',
                           event.currentTarget.currentSrc || event.currentTarget.src
@@ -373,7 +379,7 @@ ${promptText}
         </div>
 
         {/* Индикаторы карусели */}
-        <div className="flex items-center justify-center gap-3 mt-4">
+        <div className="flex items-center justify-center gap-[clamp(7px,2.8vw,12px)] mt-4">
           {cards.map((card, index) => (
             <button
               key={card.id}
@@ -399,7 +405,7 @@ ${promptText}
           ))}
         </div>
 
-        {/* Все 15 тем одновременно видны в сетке 3 × 5 */}
+        {/* Направления в порядке карусели */}
         <section
           className="mb-5"
           style={{ fontFamily: 'Gilroy, sans-serif' }}
