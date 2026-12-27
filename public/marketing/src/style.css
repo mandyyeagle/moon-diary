@@ -23,3 +23,11 @@
 
 .optional-fields summary{cursor:pointer;color:var(--accent);padding:10px 0}
 .optional-fields[open]>label{margin-top:14px}
+#vk-edit label,#vk-edit input,#vk-edit textarea,#vk-calendar button,#vk-admin button{display:block;margin:10px 0}
+#vk-edit [hidden]{display:none!important}
+#vk-edit .button{font-size:14px;white-space:normal;padding:11px 14px}
+#vk-edit button[aria-pressed=true]{border-color:#e5d6c5;background:#35302c}
+#vk-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;background:#101011;border:1px solid var(--line);border-radius:16px;margin:12px 0;padding:16px}
+#vk-edit textarea{min-height:180px;line-height:1.5}
+#vk-edit #vk-note{color:var(--accent)}
+.vk-tile{grid-column:1/-1;min-height:0}
