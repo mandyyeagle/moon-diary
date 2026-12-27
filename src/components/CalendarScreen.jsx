@@ -1,6 +1,8 @@
+import AstroBackground from './AstroBackground';
+import { getAstroDay } from '../data/astroCalendar';
 
 import React, { useMemo, useState } from 'react';
-import { MoonPhase } from 'astronomy-engine';
+import { MoonPhase, EclipticGeoMoon } from 'astronomy-engine';
 
 const MONTHS = [
   'январь', 'февраль', 'март', 'апрель',
@@ -29,6 +31,8 @@ function isBaptismDay(date) {
 }
 
 function getMoonData(date) {
+  const stored = getAstroDay(date);
+  if (stored) return stored;
   const angle = ((MoonPhase(date) % 360) + 360) % 360;
   const illumination = (1 - Math.cos(angle * Math.PI / 180)) / 2;
 
@@ -101,6 +105,50 @@ function getDailyHint(moon) {
     title: 'заверши начатое',
     text: 'Пересмотри свои планы, освободи место для нового и не пытайся успеть всё сразу. Иногда полезно сделать паузу.',
     action: 'Отложи одну необязательную задачу и удели время себе.',
+  };
+}
+
+
+// Астрологическая символика календаря на 2027–2028 годы.
+// Положение Луны рассчитывается астрономически на местный полдень выбранной даты;
+// трактовки — мягкие ориентиры для планирования, а не предсказания событий.
+const ZODIAC_GUIDANCE = [
+  { name: 'Овен', title: 'день инициативы', category: 'действие', color: '#ff8b79', text: 'Хороший момент, чтобы выбрать одну задачу и перейти от размышлений к первому конкретному шагу. Действуй смело, но не торопи людей и события.', action: 'Сделай один небольшой шаг к цели и заранее определи, что будет считаться результатом.' },
+  { name: 'Телец', title: 'день устойчивости', category: 'ресурсы', color: '#a9cf91', text: 'Полезно обратить внимание на деньги, комфорт и то, что даёт ощущение опоры. Не обязательно менять всё сразу — иногда лучший ход заключается в укреплении уже созданного.', action: 'Проверь одну практическую вещь: бюджет, покупку, запас продуктов или домашний план.' },
+  { name: 'Близнецы', title: 'день общения и идей', category: 'общение', color: '#f1d27b', text: 'День подходит для обмена информацией, обучения и коротких переговоров. Собирай факты, задавай вопросы и не принимай каждую новую идею за готовый план.', action: 'Запиши важные вопросы и уточни один момент, который пока остаётся неясным.' },
+  { name: 'Рак', title: 'день заботы о себе', category: 'забота', color: '#8fc8e8', text: 'Можно замедлиться и прислушаться к своим потребностям, уделить внимание дому и близким. Старайся отличать реальную необходимость от чувства, что ты обязана всё решить за всех.', action: 'Запланируй небольшой перерыв и одно действие, которое сделает дом или день комфортнее.' },
+  { name: 'Лев', title: 'день творчества', category: 'самовыражение', color: '#efb86e', text: 'Подходящее время для самовыражения, презентации идей и занятий, которые возвращают интерес. Покажи результат, но оставь место для обратной связи.', action: 'Поделись одной идеей или доведи до видимого результата небольшой творческий проект.' },
+  { name: 'Дева', title: 'день порядка', category: 'порядок', color: '#b7c58d', text: 'В фокусе детали, здоровье привычек и организация дел. Разложи сложное на понятные шаги, но не требуй от себя идеального исполнения.', action: 'Выбери одну небольшую задачу, которую можно завершить за 20–30 минут.' },
+  { name: 'Весы', title: 'день отношений', category: 'отношения', color: '#e9a6c5', relationship: true, text: 'В центре внимания — диалог, взаимность и договорённости. Хорошо спокойно обсудить ожидания и услышать другую сторону; не соглашайся только ради внешнего мира.', action: 'Напиши близкому человеку или обсуди один вопрос, в котором важно найти баланс.' },
+  { name: 'Скорпион', title: 'день глубины', category: 'внутренний фокус', color: '#b69bd7', text: 'Полезно разобраться в том, что давно требует внимания, и отделить факты от догадок. Не торопись с выводами и бережно относись к личным границам.', action: 'Запиши, что ты точно знаешь, что предполагаешь и что стоит уточнить.' },
+  { name: 'Стрелец', title: 'день расширения горизонтов', category: 'развитие', color: '#e9a36e', text: 'Хороший повод учиться, планировать поездки и смотреть на задачу шире. Вдохновение особенно полезно, когда у него есть реалистичный следующий шаг.', action: 'Найди один источник знаний или составь черновой план того, что давно интересно.' },
+  { name: 'Козерог', title: 'день целей и структуры', category: 'карьера', color: '#a8b5c9', text: 'Внимание может естественно переключиться на ответственность, долгосрочные цели и рабочие процессы. Сосредоточься на приоритетах и не перегружай расписание.', action: 'Определи главную задачу и проверь, какие ресурсы и сроки для неё действительно нужны.' },
+  { name: 'Водолей', title: 'день новых решений', category: 'идеи', color: '#82cbd0', text: 'Полезно посмотреть на привычную ситуацию под другим углом, обсудить нестандартное решение или попробовать новый инструмент. Проверяй идеи небольшими экспериментами.', action: 'Придумай альтернативный способ решить одну задачу и оцени его на маленьком тесте.' },
+  { name: 'Рыбы', title: 'день восстановления', category: 'восстановление', color: '#b4a9e8', text: 'Можно уделить больше внимания отдыху, воображению и эмоциональному состоянию. Если планы расплываются, вернись к простым ориентирам и не принимай важные решения только на эмоциях.', action: 'Оставь в расписании свободное окно и выбери спокойное занятие для восстановления.' },
+];
+
+const PHASE_GUIDANCE = {
+  'новолуние': 'Фаза новолуния символически подходит для паузы, оценки намерений и выбора направления. Не требуй от себя мгновенного результата.',
+  'растущий серп': 'Растущая Луна напоминает о постепенном развитии: небольшие последовательные действия сейчас полезнее резкого рывка.',
+  'первая четверть': 'Период первой четверти можно использовать как точку проверки планов: что работает, где возникло препятствие и что можно скорректировать?',
+  'полнолуние': 'Полнолуние — повод заметить результаты и эмоции, но не делать поспешных выводов. Дай себе время всё спокойно оценить.',
+  'убывающая луна': 'На убывающей Луне удобно символически освобождать место: завершать, упрощать и пересматривать то, что перестало быть актуальным.',
+  'последняя четверть': 'Последняя четверть подходит для ревизии и расстановки приоритетов. Оставь только то, что действительно важно на следующем этапе.',
+};
+
+function getAstroDailyHint(date, moon) {
+  const stored = getAstroDay(date);
+  if (stored) return stored;
+  if (date.getFullYear() !== 2027 && date.getFullYear() !== 2028) return getDailyHint(moon);
+  const localNoon = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
+  const longitude = ((EclipticGeoMoon(localNoon).lon % 360) + 360) % 360;
+  const signIndex = Math.floor(longitude / 30) % 12;
+  const sign = ZODIAC_GUIDANCE[signIndex];
+  return {
+    ...sign,
+    title: sign.title,
+    text: `${sign.text} ${PHASE_GUIDANCE[moon.phaseName] || ''}`,
+    action: sign.action,
   };
 }
 
@@ -231,7 +279,7 @@ export default function CalendarScreen() {
           text: 'по народной традиции, в эти сутки вода очищается, как крещенская. Лучшее время, чтобы набрать её, — с 18:00 до полуночи 🌙',
           action: null,
         }
-      : getDailyHint(selectedMoon);
+      : getAstroDailyHint(selectedDate, selectedMoon);
 
   const changeMonth = (step) => {
     setDisplayMonth(new Date(year, month + step, 1));
@@ -317,6 +365,8 @@ export default function CalendarScreen() {
               const currentDay = isToday(date);
               const waterDay = isWaterDay(date);
               const baptismDay = isBaptismDay(date);
+              const dayHint = getAstroDailyHint(date, getMoonData(date));
+              const showAstroMarker = (!!getAstroDay(date) || year === 2027 || year === 2028) && !waterDay && !baptismDay;
 
               return (
                 <button
@@ -368,6 +418,16 @@ export default function CalendarScreen() {
                     >
                       💧
                     </span>
+                  ) : showAstroMarker ? (
+                    dayHint.relationship ? (
+                      <span className="text-[10px] leading-none" style={{ color: dayHint.color, textShadow: `0 0 5px ${dayHint.color}88` }} aria-label="день отношений">♥</span>
+                    ) : (
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: dayHint.color, boxShadow: `0 0 5px ${dayHint.color}88` }}
+                        aria-label={`тема дня: ${dayHint.category}`}
+                      />
+                    )
                   ) : currentDay ? (
                     <span className="h-1 w-1 rounded-full bg-violet-300" />
                   ) : null}
@@ -405,12 +465,17 @@ export default function CalendarScreen() {
               <div className="mt-1 text-[11px] text-white/45">
                 Освещённость: {Math.round(selectedMoon.illumination * 100)}%
               </div>
+              {(!!getAstroDay(selectedDate) || selectedDate.getFullYear() === 2027 || selectedDate.getFullYear() === 2028) && !selectedWaterDay && !selectedBaptismDay && (
+                <div className="mt-1 text-[11px]" style={{ color: dailyHint.color || '#c6b5ff' }}>
+                  {dailyHint.name} · {dailyHint.category}
+                </div>
+              )}
             </div>
           </div>
 
           <div className="h-px bg-white/10" />
 
-          <div className="mt-4 text-[14px] font-medium text-white/90">
+          <div className="mt-4 text-[14px] font-medium text-white/90" style={{ color: dailyHint.color }}>
             {dailyHint.title}
           </div>
 
@@ -430,6 +495,23 @@ export default function CalendarScreen() {
             </div>
           )}
         </div>
+
+        {selectedMoon?.lunarDay && (
+          <details
+            key={selectedDate.toDateString()}
+            className="mt-4 rounded-[26px] border border-white/20 p-5"
+            style={{
+              background: 'rgba(25, 32, 55, 0.62)',
+              backdropFilter: 'blur(20px)',
+              WebkitBackdropFilter: 'blur(20px)',
+            }}
+          >
+            <summary className="cursor-pointer text-[14px] font-medium text-violet-200">
+              Астрологический фон дня
+            </summary>
+            <AstroBackground day={selectedMoon} />
+          </details>
+        )}
 
         {/* Возврат к сегодняшнему дню */}
         <button
