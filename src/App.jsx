@@ -33,7 +33,10 @@ export default function App() {
       typeof agentPrompt === 'string' &&
       agentPrompt.trim()
     ) {
-      setPendingPrompt(agentPrompt.trim());
+      setPendingPrompt({
+        displayText: topic.displayText || `Давай обсудим «${topic.title || 'подсказку дня'}»`,
+        agentPrompt: agentPrompt.trim(),
+      });
       return;
     }
 
