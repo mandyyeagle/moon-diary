@@ -4,7 +4,7 @@ import {cardFor} from './vk-days.js';
 const keyFor=id=>'marketing-os.vk.v1.'+id;
 export function removeDraft(id){localStorage.removeItem(keyFor(id))}
 const editor=`<div id="vk-edit">
-<p class="hint" id="vk-name"></p>
+<button class="button primary" id="vk-week">посты на неделю · 7 дней</button><p class="hint" id="vk-name"></p>
 <label>Сообщество ВК<input id="vk-address" placeholder="vk.ru/имя_группы" maxlength="120"></label>
 <div class="form-actions"><button class="button" id="vk-open">Открытая стена</button><button class="button" id="vk-donut">Только для донов</button></div>
 <p class="hint" id="vk-help"></p>
@@ -56,6 +56,8 @@ export function openVK(project,openModal){
    try{localStorage.setItem(storageKey,JSON.stringify(state));el('count').textContent+=' · сохранено в браузере'}
    catch{note('Не удалось сохранить черновик. Скопируй текст перед закрытием.')}
  }
+ el('week').hidden=!muun;
+ el('week').onclick=()=>{location.hash='muun-week';};
  el('name').textContent=project.name;
  el('address').value=state.address;el('day').value=state.date;
  function switchTo(next){
