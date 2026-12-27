@@ -184,6 +184,7 @@ ${promptText}
 
     onSelectTopic({
       title: card.topic || card.title,
+      displayText: prompt?.displayText || `Давай обсудим «${promptTitle}»`,
       agentPrompt,
     });
   };
@@ -196,6 +197,7 @@ ${promptText}
 
     onSelectTopic({
       title: activeCard?.topic || activeCard?.title || 'общение',
+      displayText: trimmedQuestion,
       agentPrompt: `Выбранная тема: ${activeCard?.topic || activeCard?.title || 'общение'}.
 Мой вопрос: ${trimmedQuestion}
 
