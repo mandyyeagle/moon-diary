@@ -5,3 +5,21 @@
 .beta{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:13px;line-height:1.45;color:var(--muted);margin:0 0 20px}
 .beta strong{font-weight:500;color:var(--accent)}
 [data-monitor],#research-query,#research-form [type=submit]{display:none}
+.guide-intro,.guide-steps{display:grid;gap:14px}
+.guide-intro{grid-template-columns:1.04fr 1fr;align-items:center;padding:clamp(20px,4vw,42px);border:1px solid #494644;border-radius:var(--radius);background:radial-gradient(ellipse at 0 0,#272421,transparent 65%),#141415;gap:30px}
+.guide-copy h1{font-size:clamp(29px,4vw,44px);line-height:1.08;letter-spacing:-.03em;font-weight:400;margin:0;text-wrap:balance}
+.guide-copy p{color:#c6c3bf;line-height:1.5;margin:16px 0 24px;max-width:39ch}
+.guide-preview{padding:20px;border-radius:18px;border:1px solid #403d39;background:#101011}
+.guide-caption,.guide-steps .guide-count{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.guide-caption strong{font-weight:500}
+.guide-caption span{color:var(--accent);font-size:12px;padding:4px 10px;border:1px solid #565047;border-radius:20px}
+.guide dl{margin:0}.guide dl div{margin-top:13px;border-top:1px solid #302f2e;padding-top:12px}
+.guide dt{font-size:12px;color:#aca9a6;margin:0 0 4px}.guide dd{font-size:15px;line-height:1.4;margin:0}
+.guide-steps{grid-template-columns:repeat(3,1fr);margin-top:14px}
+.guide-steps .tile{display:flex;flex-direction:column;justify-content:flex-start}
+.guide-steps .guide-count{width:100%;margin:0 0 16px;color:var(--accent)}
+.guide-steps .tile span:last-child{font-size:14px;line-height:1.5}
+@media(max-width:720px){.guide-intro,.guide-steps{grid-template-columns:1fr;gap:12px}.guide-intro{gap:20px}.guide-copy p{font-size:15px;margin:12px 0 18px}.guide-preview{padding:16px}.guide-steps .tile{padding:16px;min-height:0}.guide-steps .guide-count{margin-bottom:6px}.guide-copy button{width:100%}}
+
+.optional-fields summary{cursor:pointer;color:var(--accent);padding:10px 0}
+.optional-fields[open]>label{margin-top:14px}
