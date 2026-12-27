@@ -4,7 +4,7 @@ import { getDailyCards } from '../data/dailyPrompts';
 const topics = [
   { id: 'travel', icon: '✈️', title: 'путешествия' },
   { id: 'design', icon: '🎨', title: 'дизайн' },
-  { id: 'cooking', icon: '🍽️', title: 'готовка' },
+  { id: 'career', icon: '💼', title: 'карьера' },
   { id: 'plants', icon: '🌿', title: 'растения' },
   { id: 'self_knowledge', icon: '🧘', title: 'самопознание' },
   { id: 'beauty', icon: '🎀', title: 'красота' },
@@ -14,10 +14,15 @@ const topics = [
   { id: 'home', icon: '🏡', title: 'дом' },
   { id: 'relationships', icon: '❤️', title: 'отношения' },
   { id: 'health', icon: '🩺', title: 'здоровье' },
-  { id: 'career', icon: '💼', title: 'карьера' },
+  { id: 'cooking', icon: '🍽️', title: 'готовка' },
   { id: 'events', icon: '🎉', title: 'события' },
   { id: 'personal_growth', icon: '✨', title: 'личное развитие' },
 ];
+
+const projects = {
+  career: { href: 'https://talent-hunter-woad.vercel.app/', label: 'найти работу', name: 'Talent Hunter AI' },
+  self_knowledge: { href: 'https://tarot-muun.vercel.app/', label: 'вытянуть карту', name: 'Муун Таро' },
+};
 
 const CHARACTER_WIDTH = 140;
 const CHARACTER_GAP = 4;
@@ -233,24 +238,17 @@ ${promptText}
               key={card.id}
               className="w-full shrink-0 snap-center"
             >
-              <button
-                type="button"
-                aria-label={`открыть разговор с муун: ${card.topic}`}
-                onClick={() => openPromptChat(card, getPromptItems(card)[0])}
-                className="group relative block w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9db6ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f1c]"
-                style={{
-                  padding: 0,
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'inherit',
-                  appearance: 'none',
-                  WebkitAppearance: 'none',
-                }}
-              >
+              <div className="group relative w-full text-left">
                 <div
                   className="relative w-full min-h-[130px] rounded-[56px] transition-transform duration-300 group-hover:scale-[1.01] group-active:scale-[0.995]"
                   style={{ overflow: 'visible' }}
                 >
+                  <button
+                    type="button"
+                    aria-label={`открыть разговор с муун: ${card.topic}`}
+                    onClick={() => openPromptChat(card, getPromptItems(card)[0])}
+                    className="absolute inset-0 z-30 w-full cursor-pointer rounded-[56px] bg-transparent focus-visible:ring-2 focus-visible:ring-[#9db6ff]"
+                  />
                   {/* Стеклянный фон карточки */}
                   <div
                     className="absolute inset-0 rounded-[56px] pointer-events-none"
@@ -318,7 +316,7 @@ ${promptText}
 
                   {/* Текст карточки */}
                   <div
-                    className="relative z-10 flex flex-col min-w-0"
+                    className="relative flex flex-col min-w-0"
                     style={{
                       marginLeft: `${CHARACTER_WIDTH + CHARACTER_GAP}px`,
                       maxWidth: '720px',
@@ -342,20 +340,34 @@ ${promptText}
                       {card.text || card.description || card.subtitle || ''}
                     </div>
 
-                    {/* Постоянная подсказка о переходе в диалог */}
-                    <div
-                      className="mt-2 text-[12px] font-medium text-white/75 transition-colors duration-300 group-hover:text-white"
-                      style={{
-                        fontFamily: 'Gilroy, sans-serif',
-                        lineHeight: 1.3,
-                        overflowWrap: 'break-word',
-                      }}
-                    >
-                      нажми, чтобы обсудить с Муун
+                    <div className="flex flex-wrap items-center gap-x-3">
+                      <div
+                        className="mt-2 text-[12px] font-medium text-white/75 transition-colors duration-300 group-hover:text-white"
+                        style={{
+                          fontFamily: 'Gilroy, sans-serif',
+                          lineHeight: 1.3,
+                          overflowWrap: 'break-word',
+                        }}
+                      >
+                        {projects[card.id] ? 'обсудить с Муун' : 'нажми, чтобы обсудить с Муун'}
+                      </div>
+                      {projects[card.id] && (
+                        <a
+                          className="relative z-40 mt-1 inline-flex min-h-[40px] items-center gap-2 self-start rounded-full border border-white/30 bg-white/10 px-3 py-2 text-[13px] leading-tight hover:bg-white/20"
+                          href={projects[card.id].href}
+                          aria-label={projects[card.id].label + ' — ' + projects[card.id].name + ' (в новой вкладке)'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          draggable={false}
+                        >
+                          {projects[card.id].label}
+                          <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 13L13 3M4 3H13V12"/></svg>
+                        </a>
+                      )}
                     </div>
                   </div>
                 </div>
-              </button>
+              </div>
             </div>
           ))}
         </div>
