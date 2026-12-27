@@ -1,3 +1,4 @@
+import {agency,attachAgent} from './agent.js';
 import {fields,keys,labels,dateNow,shift,valid,number,normalize,fmt,ratio,period,aggregate,advice,blank,sample} from './metrics.js'
 import {csv,read} from './metric-import.js'
 import {addTask,readToday,writeToday,dayKey} from './today-state.js'
@@ -57,10 +58,11 @@ export function dashboard({root,openModal,modal,notify,projects,addMuun,openVK,g
   suggestion=advice(p,posts,project())
   const choices=Object.fromEntries([...projects().map(x=>[x.id,x.name]),['sample','Демо · Муун']])
   let html=`<div class="st-row"><h1>${{stats:'Аналитика',content:'Контент',tests:'Эксперименты'}[tab]}</h1><select aria-label="Выбери проект" id="st-project">${options(choices,pid)}</select></div>`
+  if(tab==='stats')html+=agency
   if(isDemo)html+='<div class="st-card st-row st-demo"><span>Демо · вымышленные цифры. Правки действуют до перезагрузки.</span>'+(!projects().some(x=>x.id==='tarot-muun')?btn('muun','Добавить TAROT MUUN',true):btn('muun','К данным Муун',true))+'</div>'
   if(tab!=='tests')html+=`<div class="st-row st-dates"><select id="st-span" aria-label="Период">${options({1:'Сегодня',7:'7 дней',30:'30 дней',365:'365 дней',custom:'Свои даты'},span)}</select><label>с <input id="st-from" type="date" value="${from}"></label><label>по <input id="st-to" type="date" value="${to}"></label>${btn('range','Показать')}</div>`
   if(tab==='stats'){
-   html+='<div class="st-card st-lead"><div class="st-row"><b>Сводка · '+p.now.length+' из '+p.duration+' дн.</b>'+btn('day','+ показатели',true)+'</div><p>'+e(suggestion)+'</p><div class="st-actions">'+(!isDemo?btn('plan','В задачи на сегодня'):'')+btn('hypothesis','Проверить гипотезу')+btn('content','К контенту')+'</div></div>'
+   html+='<div class="st-card st-lead"><div class="st-row"><b>По правилам · '+p.now.length+' из '+p.duration+' дн.</b>'+btn('day','+ показатели',true)+'</div><p>'+e(suggestion)+'</p><div class="st-actions">'+(!isDemo?btn('plan','В задачи на сегодня'):'')+btn('hypothesis','Проверить гипотезу')+btn('content','К контенту')+'</div></div>'
    html+='<div class="st-kpis">'+['followers','reach','views','er','clicks','conversion','income','balance'].map(k=>'<button class="st-card" data-stat="metric" data-row="'+k+'" aria-pressed="'+(k===metric)+'">'+(k==='reach'?'Охват по дням':labels[k])+'<strong>'+fmt(p.a[k],k)+'</strong>'+change(p,k)+'</button>').join('')+'</div>'
    html+='<section class="st-card"><div class="st-row"><h2>Динамика</h2><select id="st-metric" aria-label="Показатель">'+options(labels,metric)+'</select></div>'+chart(p.now,metric,from,p.duration)+hint('Сравнение с '+date(shift(from,-p.duration))+' — '+date(shift(from,-1))+'. Только при полном заполнении обоих периодов.')+'<details><summary>Как считаем</summary>'+hint('Подписчики — последнее известное число за период. Охват — сумма дневных охватов с возможными повторами. Остальные счётчики суммируются за заполненные дни. ER = (реакции + комментарии + репосты + сохранения) / охват × 100%. Доли учитывают только дни со всеми нужными полями. Разница долей — в процентных пунктах. Пропуски не заменяются нулями. Деньги — в рублях.')+'</details></section>'
    if(data.tests.some(t=>t.decision==='применить'))html+='<section class="st-card"><h2>Что решили применять</h2>'+data.tests.filter(t=>t.decision==='применить').map(t=>hint(t.title+' · '+t.notes)).join('')+'</section>'
@@ -92,6 +94,7 @@ export function dashboard({root,openModal,modal,notify,projects,addMuun,openVK,g
   }
   if(tab==='tests')html+='<div class="st-card st-row"><span>Проверяй одно изменение за раз на сопоставимых периодах.</span>'+btn('tests','+ гипотеза',true)+'</div>'+data.tests.map(t=>'<section class="st-card"><div class="st-row"><small>'+date(t.date)+' · '+e(t.decision)+'</small>'+btn('tests','Изменить',false,t.id)+'</div><h2>'+e(t.title)+'</h2><p>'+fields[t.metric]+' · '+fmt(t.before,t.metric)+' → '+fmt(t.after,t.metric)+(t.before>0&&t.after!=null?' ('+fmt((t.after-t.before)*100/t.before)+'%)':'')+'</p>'+hint(t.notes)+'</section>').join('')+(!data.tests.length?hint('Например, сравни переходы по двум постам с разными первыми строками.'):'')
   root.innerHTML='<div id="st-dashboard">'+html+'</div>'
+  if(tab==='stats')attachAgent({project:project(),demo:isDemo,period:p,posts,notify})
   area().onchange=ev=>{
    const t=ev.target
    if(t.id==='st-project')render(tab,t.value)

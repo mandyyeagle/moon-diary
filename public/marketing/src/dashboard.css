@@ -50,3 +50,11 @@
 #st-dashboard .st-dates .button{grid-column:2;grid-row:1}
 #st-dashboard .button{font-size:13px;padding:9px 11px}
 }
+#st-dashboard .agent-content,.agent-brief{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.agent-content>.st-pair>.st-card{background:#101011;padding:16px;border-radius:15px}
+#st-dashboard .agent-brief{padding:16px;background:#23211e;border-radius:16px;gap:8px}
+#st-dashboard .agent-brief b{color:#eacfa4}
+.agent-content p{white-space:pre-line;font-size:15px}
+.agent-content details .st-pair,#agent-answer p{margin-block:12px}
+#st-dashboard .agent-content input{flex:1;min-width:145px}
+.agent-content button:disabled{opacity:.55}

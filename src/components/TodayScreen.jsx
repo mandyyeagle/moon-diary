@@ -1,3 +1,4 @@
+import {recordMuun} from '../events.js';
 import { getAstroDay } from '../data/astroCalendar';
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -244,6 +245,7 @@ export default function TodayScreen({
     utterance.volume = 1;
 
     utterance.onstart = () => {
+      recordMuun('listens');
       setIsSpeaking(true);
       setSpeakingMessageId(messageId);
     };
@@ -292,6 +294,7 @@ export default function TodayScreen({
       const aiText = data.choices?.[0]?.message?.content ||
         'звезды сегодня молчат. попробуй спросить позже.';
       const messageId = `ai-${Date.now()}`;
+      if (data.choices?.[0]?.message?.content) recordMuun('actions');
       setMessages([...conversationMessages, { role: 'ai', text: aiText, id: messageId }]);
       speakMessage(aiText, messageId);
     } catch (error) {
