@@ -2,9 +2,20 @@ const studioHost='https://moon-diary-alpha.vercel.app'
 const tarotHost='https://tarot-muun.vercel.app'
 const anonymous=()=>{
  if(![studioHost,tarotHost].includes(location.origin)||navigator.globalPrivacyControl||navigator.doNotTrack==='1'||navigator.webdriver)return
- const send=(event,value)=>{
-  try{fetch(studioHost+'/api/insights',{method:'POST',keepalive:true,referrerPolicy:'no-referrer',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'event',event,value})}).catch(()=>{})}catch{}
+ let queue=[],timer
+ const flush=()=>{
+  clearTimeout(timer);timer=null
+  if(!queue.length)return
+  const items=queue.splice(0,25)
+  try{fetch(studioHost+'/api/insights',{method:'POST',keepalive:true,referrerPolicy:'no-referrer',credentials:'omit',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'event',items})}).catch(()=>{})}catch{}
  }
+ const send=(event,value)=>{
+  queue.push({event,value})
+  if(queue.length>=25)flush()
+  else if(!timer)timer=setTimeout(flush,30000)
+ }
+ window.addEventListener('pagehide',flush)
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()})
  let opened=false
  function start(){
   if(opened||document.visibilityState==='hidden')return

@@ -1,6 +1,6 @@
-import {randomUUID,timingSafeEqual,createHmac} from 'node:crypto'
+import {put as writeBlob,get as readBlob} from '@vercel/blob'
+import {timingSafeEqual,createHmac} from 'node:crypto'
 const home='https://moon-diary-alpha.vercel.app',tarot='https://tarot-muun.vercel.app'
-const bucket='marketing-os-daily-v1'
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date())
 const offset=(d,i)=>new Date(Date.parse(d)+86400000*i).toISOString().slice(0,10)
 const types=['opens','actions','listens','returns','details']
@@ -19,35 +19,16 @@ function session(req){
  const [exp,mac]=raw.split('.')
  return Number(exp)>Date.now()&&match(sign(exp),mac)
 }
-async function storage(path,data,opts={}){
- const key=process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),host=process.env.SUPABASE_URL?.trim()
- if(!key||!host)throw Error('storage_config')
- const r=await fetch(host.replace(/\/$/,'')+'/storage/v1/'+path,{method:opts.method||(data?'POST':'GET'),headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',...(opts.upsert?{'x-upsert':'true'}:{})},signal:AbortSignal.timeout(8500),body:data?JSON.stringify(data):undefined,cache:'no-store'}).catch(error=>{
-  const code=String(error.cause?.code||error.name)
-  throw Error('storage_'+(/^(ENOTFOUND|ETIMEDOUT|ECONNREFUSED|TimeoutError|UND_ERR_CONNECT_TIMEOUT|ERR_INVALID_URL|EAI_AGAIN)$/.test(code)?code:'network'))
- })
- const out=await r.json().catch(()=>({}))
- if(!r.ok){
-  if(opts.missing&&(r.status===404||out.statusCode==404||['NoSuchKey','NoSuchBucket','not_found'].includes(out.error)))return null
-  if(opts.duplicate&&(r.status===409||out.statusCode==409||out.error==='Duplicate'))return false
-  throw Error('storage_'+r.status)
- }
- return out
+async function snapshot(path){
+ const r=await readBlob(path,{access:'private',useCache:false})
+ if(!r)return {data:null,etag:null}
+ if(!r.blob.etag)throw Error('storage_etag')
+ return {data:await new Response(r.stream).json(),etag:r.blob.etag}
 }
-let ready=false
-async function init(create){
- if(ready)return
- let b=await storage('bucket/'+bucket,null,{missing:true})
- if(!b&&create){
-  await storage('bucket',{id:bucket,name:bucket,public:false,file_size_limit:64000,allowed_mime_types:['application/json']},{duplicate:true})
-  b=await storage('bucket/'+bucket)
- }
- if(!b||b.public!==false)throw Error('private_storage')
- ready=true
+async function read(path){return (await snapshot(path)).data}
+async function put(path,data,overwrite=false,etag){
+ return writeBlob(path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:overwrite,cacheControlMaxAge:60,...(etag?{ifMatch:etag}:{})})
 }
-const read=path=>storage('object/authenticated/'+bucket+'/'+path,null,{missing:true})
-const put=(path,obj,upsert=false)=>storage('object/'+bucket+'/'+path,obj,{upsert,duplicate:!upsert})
-const list=(prefix,limit=500,start=0)=>storage('object/list/'+bucket,{prefix:prefix+'/',limit,offset:start,sortBy:{column:'name',order:'asc'}})
 const limits=new Map()
 function permit(req,cap){
  const now=Math.floor(Date.now()/60000)
@@ -57,22 +38,31 @@ function permit(req,cap){
  if(slot?.now!==now){slot={now,n:0};limits.set(key,slot)}
  return ++slot.n<=cap
 }
-async function collect(date){
+function empty(date){
  const totals={date}
  for(const app of apps)totals[app]={opens:0,actions:0,listens:0,returns:0,details:0,sources:{},cards:{}}
- for(let skip=0;skip<=20000;skip+=500){
-  const files=await list('raw/'+date,500,skip)
-  if(!Array.isArray(files))throw Error('storage_list')
-  for(const {name} of files){
-    const [app,type,value]=name.split('_')
-    if(!apps.includes(app)||!types.includes(type))continue
-    const a=totals[app];a[type]++
-    if(type==='opens'&&sources.includes(value))a.sources[value]=(a.sources[value]||0)+1
-    if(type==='details'&&/^\d{1,2}$/.test(value))a.cards[value]=(a.cards[value]||0)+1
+ return totals
+}
+const collect=async d=>(await read('days/'+d+'.json'))||empty(d)
+async function update(date,app,items){
+ const path='days/'+date+'.json'
+ for(let i=0;i<4;i++){
+  const {data,etag}=await snapshot(path)
+  const totals=data||empty(date),a=totals[app]
+  for(const {event,value} of items){
+   a[event]++
+   if(event==='opens'){
+    const source=sources.includes(value)?value:'other'
+    a.sources[source]=(a.sources[source]||0)+1
+   }
+   if(event==='details')a.cards[value]=(a.cards[value]||0)+1
   }
-  if(files.length<500)return totals
+  try{await put(path,totals,!!etag,etag);return}
+  catch(err){
+   if(i===3||(!/already exists|precondition|etag|if.match|modified|conflict/i.test(err.message)&&err.name!=='BlobPreconditionFailedError'))throw err
+   await new Promise(resolve=>setTimeout(resolve,80+Math.random()*180))
+  }
  }
- throw Error('more_than_20000')
 }
 const names={followers:'подписчики',reach:'сумма охватов',views:'просмотры',likes:'реакции',comments:'комментарии',shares:'репосты',saves:'сохранения',visits:'визиты',joins:'подписки',clicks:'переходы',opens:'запуски',actions:'целевые действия',returns:'возвраты',sales:'покупки',income:'доход',cost:'расходы',ctr:'переходы на сто просмотров',er:'вовлечённость в процентах',conversion:'действия на сто запусков',balance:'доход минус расходы',listens:'запуски озвучки',details:'открытия описаний карт'}
 function explain(d,app){
@@ -116,14 +106,6 @@ async function daily(day){
  await put(path,report,true)
  return report
 }
-async function clean(day){
- const folders=await list('raw',100)
- for(const dir of folders.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.name)&&x.name<offset(day,-7)).slice(0,3)){
-  const prefix='raw/'+dir.name
-  const files=await list(prefix,500)
-  if(files.length)await storage('object/'+bucket,{prefixes:files.map(x=>prefix+'/'+x.name)},{method:'DELETE'})
- }
-}
 function filter(input){
  const totals={}
  for(const k of ['followers','reach','views','likes','comments','shares','saves','visits','joins','clicks','opens','actions','returns','sales','income','cost','ctr','er','conversion','balance','days','duration']){
@@ -145,25 +127,29 @@ export default async function handler(req,res){
   if(req.method==='GET'){
    const secret=process.env.CRON_SECRET
    if(!secret||!match(req.headers.authorization,'Bearer '+secret))return send(401,'private')
-   await init(true)
-   const result=await daily(yesterday);await clean(date)
+   const result=await daily(yesterday)
    return send(result.complete?200:503,result.complete?'ok':'ai_unavailable')
   }
-  if(req.method!=='POST'||![home,tarot].includes(origin)||!req.headers['content-type']?.startsWith('application/json'))return send(403,'origin')
-  const {action,event,value}=req.body||{}
+  if(req.method!=='POST'||![home,tarot].includes(origin))return send(403,'origin')
+  const json=req.headers['content-type']?.startsWith('application/json')
+  let payload=req.body
+  if(!json){
+   if(!req.headers['content-type']?.startsWith('text/plain')||typeof payload!=='string'||payload.length>3000)return send(400,'format')
+   try{payload=JSON.parse(payload)}catch{return send(400,'format')}
+  }
+  const {action,event,value}=payload||{}
   if(action==='event'){
-   if(!types.includes(event)||!permit(req,90))return send(400,'event')
    const app=origin===tarot?'tarot':'muun'
-   let label='x'
-   if(event==='opens')label=sources.includes(value)?value:'other'
-   if(event==='details'){
-    if(app!=='tarot'||!Number.isInteger(value)||value<0||value>21)return send(400,'card')
-    label=String(value)
+   const items=payload.items||[{event,value}]
+   if(!Array.isArray(items)||!items.length||items.length>25||!permit(req,12))return send(400,'event')
+   for(const item of items){
+    if(!types.includes(item?.event))return send(400,'event')
+    if(item.event==='details'&&(app!=='tarot'||!Number.isInteger(item.value)||item.value<0||item.value>21))return send(400,'card')
    }
-   await init(false)
-   await put('raw/'+date+'/'+app+'_'+event+'_'+label+'_'+randomUUID()+'.json',{n:1})
+   await update(date,app,items)
    return send(200,'counted')
   }
+  if(!json)return send(400,'format')
   if(origin!==home||!process.env.MARKETING_OWNER_CODE)return send(403,'private')
   if(action==='logout'){res.setHeader('Set-Cookie',cookie+'=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');return send(200,'out')}
   if(action==='login'){
@@ -183,15 +169,16 @@ export default async function handler(req,res){
   }
   if(action==='current'){
    if(!permit(req,15))return send(429,'limit')
-   await init(true)
    const current=await collect(date)
    if(!hasEvents(current))return send(400,'empty')
    return res.json({text:await summarize({partialDay:true,current})})
   }
   if(action!=='summary')return send(400,'action')
-  await init(true)
-  const [live,history]=await Promise.all([collect(date),Promise.all(Array.from({length:7},(_,i)=>read('reports/'+offset(date,-i-1)+'.json')))])
-  return res.json({live,history:history.filter(Boolean)})
+  const [current,history]=await Promise.all([read('days/'+date+'.json'),Promise.all(Array.from({length:7},(_,i)=>read('reports/'+offset(date,-i-1)+'.json')))])
+  if(!current){
+   try{await put('days/'+date+'.json',empty(date))}catch(err){if(!await read('days/'+date+'.json'))throw err}
+  }
+  return res.json({live:current||await collect(date),history:history.filter(Boolean)})
  }catch(err){
   const reason=String(err.message);console.error('insights',err.name,reason.match(/^(storage_[A-Za-z0-9_]+|ai_\w+|private_storage)$/)?.[0]||'exception')
   return send(503,/^(storage_[A-Za-z0-9_]+|storage_config|private_storage|ai_\d+|ai_config|ai_empty|more_than_20000)$/.test(reason)?reason:'unavailable')
