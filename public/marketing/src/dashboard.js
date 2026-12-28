@@ -79,6 +79,7 @@ export function dashboard({root,openModal,modal,notify,projects,addMuun,openVK,g
   if(tab==='content'){
    html+='<section class="st-card"><h2>'+e(project().name)+'</h2>'+hint('Подготовь пост и добавь ссылку с метками, чтобы различать источники трафика.')+'<div class="st-actions">'+(pid==='tarot-muun'?btn('week','Посты на неделю',true):'')+(!isDemo?btn('vk','Открыть редактор ВК'):'')+btn('utm','Ссылка с UTM')+'</div></section>'
    if(pid==='tarot-muun'){
+    html+='<section class="st-card st-row"><h2>карта дня · @LunarBlog</h2><a class="button" href="#telegram">открыть telegram</a></section>'
     const week=JSON.parse(localStorage.getItem('marketing-os.muun.free.v1')||'{}')
     const marked=Object.keys(week).filter(d=>week[d].done&&d>=from&&d<=to)
     if(marked.length)html+='<section class="st-card"><h2>Отмечены в плане Муун</h2>'+marked.map(d=>'<div class="st-row st-line"><span>'+date(d)+' · '+e(week[d].text.slice(0,42))+'</span>'+btn('record','Внести результат',false,d)+'</div>').join('')+'</section>'
