@@ -1,1 +1,29 @@
-{"crons":[{"path":"/api/insights","schedule":"0 5 * * *"}]}
+{
+  "crons": [
+    {
+      "path": "/api/insights",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/telegram",
+      "schedule": "0 21 * * *"
+    }
+  ],
+  "functions": {
+    "api/telegram.js": {
+      "maxDuration": 120,
+      "includeFiles": "{public/marketing/week/**,node_modules/@fontsource/manrope/files/*-400-normal.woff2,node_modules/@fontsource/playfair-display/files/*-400-normal.woff2,node_modules/@napi-rs/canvas-linux-x64-gnu/*.node}"
+    },
+    "api/telegram-worker.js": {
+      "maxDuration": 120,
+      "includeFiles": "{public/marketing/week/**,node_modules/@fontsource/manrope/files/*-400-normal.woff2,node_modules/@fontsource/playfair-display/files/*-400-normal.woff2,node_modules/@napi-rs/canvas-linux-x64-gnu/*.node}",
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "muun-telegram",
+          "retryAfterSeconds": 120
+        }
+      ]
+    }
+  }
+}
