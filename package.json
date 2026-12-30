@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && npm ci --prefix ugc-deps --ignore-scripts --omit=optional --no-audit --no-fund && node ugc-deps/copy.mjs dist",
     "preview": "vite preview"
   },
   "dependencies": {
