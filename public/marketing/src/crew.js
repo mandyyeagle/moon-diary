@@ -54,7 +54,7 @@ export function openCrew(root,tab){
  try{
  let code
  if(local){
- if(!db){const save=JSON.parse(localStorage.getItem(key)||'null');db=save?.db||start(true);id=save?.id||id}
+ if(!db){const save=JSON.parse(localStorage.getItem(key)||'null');db=save?.db||start(true);id=save?.id||id;if(!db.people.some(p=>p.id==='video')){db.people.push({id:'video',role:'video',name:'Алиса'});db.items.push({...start(true).items.find(x=>x.to==='video'),id:'demo-video'})}}
  if(a.op!=='status'){
   const copy=structuredClone(db);change(copy,id,a)
   localStorage.setItem(key,JSON.stringify({db:copy,id}));db=copy
@@ -92,7 +92,7 @@ export function openCrew(root,tab){
  ${parent?'<small>↳ '+esc(parent.text.slice(0,90))+'</small>':''}
  <p>${esc(x.text)}</p><div class="line">
  ${task?`<small class="${x.state===3?'done':x.due<today()?'danger':''}">${x.due===today()?'сегодня':date(x.due)}</small>${mine||lead?`<select aria-label="Статус задачи" data-move="${esc(x.id)}">${states.map((s,i)=>i===3&&!lead&&x.by!==id&&x.state!==3?'':opt(i,s,x.state)).join('')}</select>`:esc(states[x.state])}`:'<small>'+new Date(x.when).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</small>'}
- ${btn('reply','Ответить','plain',x.id)}${!task?btn('convert','В задачу','plain',x.id):''}${btn('thread','Вся тема','plain',x.topic)}</div></article>`
+ ${task&&person(x.to)?.role==='video'?btn('studio','В UGC Studio','plain',x.id):''}${btn('reply','Ответить','plain',x.id)}${!task?btn('convert','В задачу','plain',x.id):''}${btn('thread','Вся тема','plain',x.topic)}</div></article>`
  }
  function render(){
  const [role,dept,,idea]=roles[me.role],pref=d.pref,subs=pref.topics||[]
@@ -123,7 +123,7 @@ export function openCrew(root,tab){
  <div class="line">${showIdea?btn('accept','В задачи','primary')+btn('discuss','Обсудить')+btn('later','На завтра','plain')+btn('skip','Скрыть','plain'):btn('restore','Вернуть предложение','plain')}</div></div></section>
  <div class="box"><h2>Компания</h2><p class="sub">${esc(d.brief)||'Заполните общие условия работы для всех сотрудников.'}</p>
  ${id==='owner'?btn('profile','Изменить описание','plain'):''}
- <a href="#potential">Рассчитать потенциал бизнеса ↗︎</a>
+ <a href="/ugc/" target="_blank" rel="noopener">UGC Studio · видеомонтаж ↗︎</a><a href="/marketing/demo/">Как работает команда ↗︎</a><a href="#potential">Рассчитать потенциал бизнеса ↗︎</a>
  <details><summary>Мои подписки · ${subs.length}</summary>${d.topics.map((v,i)=>`<div class="bar">${esc(v)}${btn('toggle',subs.includes(i)?'Отписаться':'Подписаться','plain',i)}</div>`).join('')}</details>
  ${local?`<small>Демо на этом устройстве. Роли и задачи условные. Не вводите личные данные.</small>${btn('reset','Сбросить демо','plain')}`:'<small>Чтобы увидеть изменения коллег, нажмите «Обновить». Время — московское.</small>'}
  </div></aside></div>`
@@ -161,6 +161,17 @@ export function openCrew(root,tab){
  const b=e.target.closest('[data-op]');if(!b||busy)return
  const {op,id:v}=b.dataset
  switch(op){
+ case 'studio':{
+ const x=d.items.find(x=>x.id===v)
+ if(!x)return
+ try{
+ sessionStorage.setItem('mos.ugc.brief',JSON.stringify({task:x.text,topic:d.topics[x.topic],due:x.due,back:local?'team':'company'}))
+ const studio=window.open('/ugc/#brief','_blank')
+ if(studio)studio.opener=null
+ else{msg='Разрешите открытие вкладки UGC Studio';render()}
+ }finally{sessionStorage.removeItem('mos.ugc.brief')}
+ return
+ }
  case 'close':dialog.close();return
  case 'copy':try{await navigator.clipboard.writeText(dialog.querySelector('input').value);b.textContent='Скопировано'}catch{dialog.querySelector('input').select()}return
  case 'scope':scope=Number(v);filter=search='';topic=-1;break
